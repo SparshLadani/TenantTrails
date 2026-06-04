@@ -1,0 +1,140 @@
+/* ── Modal overlay ── */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal-content {
+  background: white;
+  padding: 32px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* ── Dialog internals ── */
+.review-dialog h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 20px;
+}
+
+.star-input {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.star-input span {
+  font-size: 28px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  line-height: 1;
+  user-select: none;
+}
+
+.star-input span:hover {
+  transform: scale(1.15);
+}
+
+.star-input span.filled {
+  color: #f59e0b;
+}
+
+.star-input span:not(.filled) {
+  color: #d1d5db;
+}
+
+.review-dialog textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 14px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111827;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+}
+
+.review-dialog textarea:focus {
+  border-color: #2563eb;
+}
+
+.review-dialog textarea::placeholder {
+  color: #9ca3af;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.btn-submit {
+  padding: 9px 22px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-submit:hover {
+  background: #1d4ed8;
+}
+
+.btn-cancel {
+  padding: 9px 22px;
+  background: transparent;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-cancel:hover {
+  background: #f3f4f6;
+}
+
+.dialog-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  margin: 0 0 8px;
+}
+
+.dialog-star-count {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: -8px 0 14px;
+}
+
+.dialog-error {
+  font-size: 12px;
+  color: #dc2626;
+  margin-bottom: 12px;
+}

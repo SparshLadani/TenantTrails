@@ -1,8 +1,7 @@
 import "./Dashboard.css";
 import { apartments, neighbourhoods } from "../data/mockData";
-
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function StarRating({ rating }) {
@@ -107,8 +106,10 @@ function Dashboard() {
         </div>
 
         <div className="dash-user">
-          <div className="user-avatar">{initials}</div>
-          <span className="user-name">{user.name}</span>
+          <Link to="/profile" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: "10px" }}>
+            <div className="user-avatar">{initials}</div>
+            <span className="user-name">{user.name}</span>
+          </Link>
           <button className="btn-signout" onClick={handleLogout}>Sign out</button>
         </div>
       </header>
@@ -154,7 +155,9 @@ function Dashboard() {
         {/* ── Apartment grid ── */}
         <div className="apt-grid">
           {filtered.map((apt) => (
-            <ApartmentCard key={apt.id} apartment={apt} />
+            <Link key={apt.id} to={`/apartment/${apt.id}`} style={{ textDecoration: "none" }}>
+              <ApartmentCard apartment={apt} />
+            </Link>
           ))}
         </div>
       </main>

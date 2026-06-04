@@ -3,6 +3,15 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 
+//moved this function outside so that it can be used while writing tests and its
+//easy for me to use this function and write the tests!
+export function validate(email, password) {
+  const e = {};
+  if (!email.includes("@")) e.email = "Invalid Email!";
+  if (password.length < 6) e.password = "Password too short!";
+  return e;
+}
+
 function Login() {
 
   const [email, setEmail] = useState("");
@@ -12,16 +21,9 @@ function Login() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
-  function validateLogin(){
-    const e = {};
-    if(!email.includes("@")) e.email = "Invalid Email!";
-    if(password.length < 6) e.password = "Password too short!";
-    return e;
-  }
-
   function handleSubmit(event){
     event.preventDefault();
-    const e = validateLogin();
+    const e = validate(email, password);
     if(Object.keys(e).length > 0) { 
       setErrors(e); 
       return;
@@ -29,7 +31,7 @@ function Login() {
     const rawName = email.split("@")[0];
     const name = rawName.charAt(0).toUpperCase() + rawName.slice(1);
 
-    setUser({ name, email });
+    setUser({ id: name, name, email });
     navigate("/dashboard");
   }
   return (
