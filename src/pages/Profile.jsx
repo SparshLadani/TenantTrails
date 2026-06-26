@@ -1,32 +1,44 @@
 import { useAuth } from "../context/AuthContext";
-import { reviews, apartments } from "../data/mockData";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppNavbar from "../components/AppNavbar";
 import ReviewCard from "../components/ReviewCard";
 import EditDialog from "../components/EditDialog";
 import "./Profile.css";
 
+const API = import.meta.env.VITE_API_URL;
+
 function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [myReviews, setMyReviews] = useState(
-    reviews.filter((r) => r.userId === user.id)
-  );
+  const [myReviews, setMyReviews] = useState([]);
   const [editingReview, setEditingReview] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API}/api/auth/me`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => setMyReviews(data.reviews || []));
+  }, []);
 
   const initials = user?.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
 
-  function handleDelete(reviewId) {
+  async function handleDelete(reviewId) {
+    await fetch(`${API}/api/apartments/reviews/${reviewId}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
     setMyReviews((prev) => prev.filter((r) => r.id !== reviewId));
   }
 
-  function handleSave(updated) {
+  async function handleSave(updated) {
+    await fetch(`${API}/api/apartments/reviews/${updated.id}`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: updated.rating, body: updated.body }),
+    });
     setMyReviews((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-  }
-
-  function getAptName(aptId) {
-    return apartments.find((a) => a.id === aptId)?.name || "Unknown";
+    setEditingReview(null);
   }
 
   return (
@@ -39,8 +51,8 @@ function Profile() {
           <div className="profile-header-left">
             <div className="profile-avatar">{initials}</div>
             <div>
-              <h1>{user.name}</h1>
-              <p>{user.email}</p>
+              <h1>{user?.name}</h1>
+              <p>{user?.email}</p>
             </div>
           </div>
           <div className="profile-header-stats">
@@ -63,8 +75,8 @@ function Profile() {
               rating={r.rating}
               body={r.body}
               date={r.date}
-              author={r.userId}
-              aptName={getAptName(r.aptId)}
+              author={user?.name}
+              aptName={r.aptName}
               onView={() => navigate(`/apartment/${r.aptId}`)}
               onEdit={() => setEditingReview(r)}
               onDelete={() => handleDelete(r.id)}

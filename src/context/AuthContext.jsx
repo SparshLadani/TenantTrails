@@ -1,32 +1,59 @@
-import  {createContext, useContext, useState} from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
+const API = import.meta.env.VITE_API_URL;
 const authenticationContext = createContext();
 
-//storing the user session temporarily in the local storage as we were shown that we can edit
-//the existing reviews in the profile page. currently the changed reviews are not reflected
-//on the /apartment/id route as we are not using database yet, so this is just a temporaru solution
-// and not a permanent!
-export function AuthProvider({children}) {
-    const [user, setUser] = useState(() => {
-        const stored = localStorage.getItem("user");
-        return stored ? JSON.parse(stored) : null;
-    });
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-    function setUserAndPersist(u) {
-        setUser(u);
-        if (u) localStorage.setItem("user", JSON.stringify(u));
-        else localStorage.removeItem("user");
+    // On load, check if the cookie is still valid
+    useEffect(() => {
+        fetch(`${API}/api/auth/me`, { credentials: "include" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => setUser(data?.user ?? null))
+            .finally(() => setLoading(false));
+    }, []);
+
+    async function login(email, password) {
+        const res = await fetch(`${API}/api/auth/login`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        });
+        if (!res.ok) throw new Error("Invalid credentials");
+        const data = await res.json();
+        setUser(data.user);
     }
 
-    function logout() { setUserAndPersist(null); }
+    async function signup(name, email, password) {
+        const res = await fetch(`${API}/api/auth/signup`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email, password }),
+        });
+        if (!res.ok) throw new Error("Signup failed");
+        const data = await res.json();
+        setUser(data.user);
+    }
 
-    return(
-        <authenticationContext.Provider value = {{user, setUser: setUserAndPersist, logout}}>
+    async function logout() {
+        await fetch(`${API}/api/auth/logout`, {
+            method: "POST",
+            credentials: "include",
+        });
+        setUser(null);
+    }
+
+    return (
+        <authenticationContext.Provider value={{ user, loading, login, signup, logout }}>
             {children}
         </authenticationContext.Provider>
     );
 }
 
-export function useAuth(){
+export function useAuth() {
     return useContext(authenticationContext);
 }

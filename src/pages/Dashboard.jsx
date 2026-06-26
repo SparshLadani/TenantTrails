@@ -1,19 +1,25 @@
 import "./Dashboard.css";
-import { apartments, neighbourhoods } from "../data/mockData";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function StarRating({ rating }) {
+const API = import.meta.env.VITE_API_URL;
+
+function optimized(url) {
+  return url.replace("/upload/", "/upload/f_auto,q_auto,w_500/");
+}
+
+function StarRating({ rating = 0 }) {
+  const r = Number(rating) || 0;
   return (
-    <div className="star-rating" aria-label={`${rating} out of 5`}>
+    <div className="star-rating" aria-label={`${r} out of 5`}>
       {[1, 2, 3, 4, 5].map((star) => (
         <span
           key={star}
           className={
-            star <= Math.floor(rating)
+            star <= Math.floor(r)
               ? "star star-full"
-              : star - rating < 1
+              : star - r < 1
               ? "star star-half"
               : "star star-empty"
           }
@@ -31,14 +37,14 @@ function ApartmentCard({ apartment }) {
       <div
         className="apt-card-image"
         style={apartment.image ? {
-          backgroundImage: `url(${apartment.image})`,
+          backgroundImage: `url(${optimized(apartment.image)})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         } : {}}
       >
         <span className="apt-rating-badge">
           <span className="badge-star">★</span>
-          {apartment.rating.toFixed(1)}
+          {apartment.rating ? Number(apartment.rating).toFixed(1) : "N/A"}
         </span>
       </div>
       <div className="apt-card-body">
@@ -48,13 +54,13 @@ function ApartmentCard({ apartment }) {
           {apartment.address} · {apartment.neighbourhood}
         </p>
         <div className="apt-tags">
-          {apartment.tags.map((tag) => (
+          {(apartment.tags || []).map((tag) => (
             <span key={tag} className="apt-tag">{tag}</span>
           ))}
         </div>
         <div className="apt-card-footer">
           <span className="apt-review-count">{apartment.reviewCount} reviews</span>
-          <StarRating rating={apartment.rating} />
+          <StarRating rating={apartment.rating || 0} />
         </div>
       </div>
     </div>
@@ -68,11 +74,20 @@ function Dashboard() {
   const [search, setSearch ] = useState("");
   const [selectedNeighbourhood, setNeighbourhood ] = useState("All Neighbourhoods");
   const [sortBy, setSortBy ] = useState("Highest Rated");
+  const [apartments, setApartments] = useState([]);
+
+  useEffect(() => {
+    fetch(`${API}/api/apartments`, { credentials: "include" })
+      .then((r) => r.json())
+      .then(setApartments);
+  }, []);
+
+  const neighbourhoods = [...new Set(apartments.map((a) => a.neighbourhood).filter(Boolean))];
 
   const initials = user?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     navigate("/login");
   }
 
@@ -123,7 +138,7 @@ function Dashboard() {
           <div className="dash-stats">
             <span className="stat-pill">{apartments.length} apartments</span>
             <span className="stat-pill">
-              {apartments.reduce((sum, a) => sum + a.reviewCount, 0)} reviews
+              {apartments.reduce((sum, a) => sum + (a.reviewCount || 0), 0)} reviews
             </span>
             <span className="stat-pill">{neighbourhoods.length} neighbourhoods</span>
           </div>

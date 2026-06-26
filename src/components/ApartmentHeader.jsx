@@ -14,9 +14,9 @@ function ApartmentHeader({ apartment }) {
         )}
       </div>
       <div className="apt-header-right">
-        <span className="apt-header-score">{apartment.rating.toFixed(1)}</span>
-        <StarRating rating={apartment.rating} />
-        <span className="apt-header-review-count">{apartment.reviewCount} reviews</span>
+        <span className="apt-header-score">{apartment.rating ? Number(apartment.rating).toFixed(1) : "N/A"}</span>
+        <StarRating rating={apartment.rating || 0} />
+        <span className="apt-header-review-count">{apartment.reviewCount || 0} reviews</span>
       </div>
     </div>
   );

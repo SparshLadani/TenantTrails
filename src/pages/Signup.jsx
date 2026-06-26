@@ -11,7 +11,7 @@ function Signup() {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState({});
 
-  const { setUser } = useAuth();
+  const { signup } = useAuth();
   const navigate = useNavigate();
 
   function validateSignup(){
@@ -31,15 +31,19 @@ function Signup() {
     return e;
   }
 
-  function handleSubmit(event){
+  async function handleSubmit(event){
     event.preventDefault();
     const e = validateSignup();
-    if(Object.keys(e).length > 0) { 
-      setErrors(e); 
+    if(Object.keys(e).length > 0) {
+      setErrors(e);
       return;
     }
-    setUser({ name, email });
-    navigate("/dashboard");
+    try {
+      await signup(name, email, password);
+      navigate("/dashboard");
+    } catch {
+      setErrors({ email: "Signup failed. Email may already be in use." });
+    }
   }
   return (
     <div className="auth-page">

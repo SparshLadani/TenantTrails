@@ -18,21 +18,22 @@ function Login() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
 
-  const { setUser } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  function handleSubmit(event){
+  async function handleSubmit(event){
     event.preventDefault();
     const e = validate(email, password);
-    if(Object.keys(e).length > 0) { 
-      setErrors(e); 
+    if(Object.keys(e).length > 0) {
+      setErrors(e);
       return;
     }
-    const rawName = email.split("@")[0];
-    const name = rawName.charAt(0).toUpperCase() + rawName.slice(1);
-
-    setUser({ id: name, name, email });
-    navigate("/dashboard");
+    try {
+      await login(email, password);
+      navigate("/dashboard");
+    } catch {
+      setErrors({ password: "Invalid email or password" });
+    }
   }
   return (
     <div className="auth-page">

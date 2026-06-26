@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { apartments, reviews } from "../data/mockData";
 import AppNavbar from "../components/AppNavbar";
 import ApartmentHeader from "../components/ApartmentHeader";
 import AISummary from "../components/AISummary";
@@ -9,30 +8,48 @@ import ReviewCard from "../components/ReviewCard";
 import ReviewDialog from "../components/ReviewDialog";
 import "./ApartmentDetail.css";
 
+const API = import.meta.env.VITE_API_URL;
+
+function optimized(url) {
+  return url.replace("/upload/", "/upload/f_auto,q_auto,w_500/");
+}
+
 function ApartmentDetail() {
   const { id } = useParams();
   const { user } = useAuth();
-  const apartment = apartments.find((a) => a.id === Number(id));
-  const [localReviews, setLocalReviews] = useState(
-    reviews.filter((r) => r.aptId === apartment.id)
-  );
+  const [apartment, setApartment] = useState(null);
+  const [reviews, setReviews] = useState([]);
   const [showReview, setShowReview] = useState(false);
 
-  function handleSubmit({ rating, body }) {
-    const newReview = {
-      id: Date.now(),
-      aptId: apartment.id,
-      userId: user?.name || "You",
-      rating,
-      body,
-      date: new Date().toISOString().split("T")[0],
-    };
-    setLocalReviews((prev) => [newReview, ...prev]);
+  function loadReviews() {
+    fetch(`${API}/api/apartments/${id}/reviews`, { credentials: "include" })
+      .then((r) => r.json())
+      .then(setReviews);
   }
+
+  useEffect(() => {
+    fetch(`${API}/api/apartments/${id}`, { credentials: "include" })
+      .then((r) => r.json())
+      .then(setApartment);
+    loadReviews();
+  }, [id]);
+
+  async function handleSubmit({ rating, body }) {
+    await fetch(`${API}/api/apartments/${id}/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ rating, body }),
+    });
+    loadReviews();
+    setShowReview(false);
+  }
+
+  if (!apartment) return <p style={{ padding: "2rem" }}>Loading...</p>;
 
   const breakdown = [5, 4, 3, 2, 1].map((star) => ({
     star,
-    count: localReviews.filter((r) => Math.round(r.rating) === star).length,
+    count: reviews.filter((r) => Math.round(r.rating) === star).length,
   }));
 
   return (
@@ -45,29 +62,37 @@ function ApartmentDetail() {
           {/* ── Left column ── */}
           <div className="detail-col-main">
             <ApartmentHeader apartment={apartment} />
+            {apartment.image && (
+              <img
+                src={optimized(apartment.image)}
+                alt={apartment.name}
+                loading="lazy"
+                style={{ width: "100%", borderRadius: "8px", marginBottom: "1rem" }}
+              />
+            )}
 
-            {apartment.aiSummary && (
-              <AISummary summary={apartment.aiSummary} issues={apartment.aiIssues} />
+            {apartment.ai_summary && (
+              <AISummary summary={apartment.ai_summary} issues={apartment.ai_issues} />
             )}
 
             <div className="detail-reviews-header">
-              <h2>Reviews ({localReviews.length})</h2>
+              <h2>Reviews ({reviews.length})</h2>
               <button className="btn-write-review" onClick={() => setShowReview(true)}>
                 + Write a Review
               </button>
             </div>
 
             <div className="reviews-list">
-              {localReviews.length === 0 && (
+              {reviews.length === 0 && (
                 <p className="no-reviews">No reviews yet. Be the first!</p>
               )}
-              {localReviews.map((r) => (
+              {reviews.map((r) => (
                 <ReviewCard
                   key={r.id}
                   rating={r.rating}
                   body={r.body}
                   date={r.date}
-                  author={r.userId}
+                  author={r.author}
                 />
               ))}
             </div>
@@ -88,7 +113,7 @@ function ApartmentDetail() {
                 </div>
                 <div className="property-info-row">
                   <span className="property-info-label">Year built</span>
-                  <span className="property-info-value">{apartment.yearBuilt}</span>
+                  <span className="property-info-value">{apartment.built}</span>
                 </div>
                 <div className="property-info-row">
                   <span className="property-info-label">Neighbourhood</span>
@@ -107,8 +132,8 @@ function ApartmentDetail() {
                       <div
                         className="rating-bar-fill"
                         style={{
-                          width: localReviews.length
-                            ? `${(count / localReviews.length) * 100}%`
+                          width: reviews.length
+                            ? `${(count / reviews.length) * 100}%`
                             : "0%",
                         }}
                       />
@@ -138,6 +163,5 @@ function ApartmentDetail() {
     </div>
   );
 }
-
 
 export default ApartmentDetail;
